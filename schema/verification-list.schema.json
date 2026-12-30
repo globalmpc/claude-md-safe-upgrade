@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "safe-upgrade-claude-md.verification-list.v2",
+  "title": "verification-list.json: every rule of an archived CLAUDE.md (or AGENTS.md) with two tests",
+  "description": "Written by safe-upgrade-verify extract, filled by run and judge. Two tests per rule; a rule is dropped only when the new model passes both without it. A check id is never reused.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "archive_id",
+    "target",
+    "model",
+    "repeats",
+    "checks"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "archive_id": {
+      "type": "string",
+      "description": "Folder name under ~/.safe-upgrade-claude-md/archive/, e.g. 2026-12-23-claude-opus-5-6"
+    },
+    "target": {
+      "enum": [
+        "CLAUDE.md",
+        "AGENTS.md"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "description": "The new model being upgraded to, exact id."
+    },
+    "repeats": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 3
+    },
+    "judged_once": {
+      "type": "boolean",
+      "description": "True once judge has finished. A run judged before and stale now blocks a removal."
+    },
+    "judged_inputs_sha256": {
+      "type": "string",
+      "description": "SHA-256 digest of the test definitions and A/B evidence used to compute the verdicts."
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "rule",
+        "kind",
+        "tests"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^R\\.[0-9]+$"
+        },
+        "source": {
+          "type": "string",
+          "description": "file:line or file:start-end inside the archive, e.g. CLAUDE.md:12 or CLAUDE.md:12-14"
+        },
+        "rule": {
+          "type": "string",
+          "description": "The rule in its original words. Never paraphrased; the new CLAUDE.md copies this text."
+        },
+        "kind": {
+          "enum": [
+            "behavior",
+            "format",
+            "language",
+            "tool_use",
+            "path_or_fact",
+            "safety",
+            "not_testable"
+          ],
+          "description": "path_or_fact, safety and not_testable rules are kept without a test: a model cannot know your paths, a missed safety rule is too costly to test away, and one text answer cannot show how a model behaves in a long task."
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict"
+          ],
+          "properties": {
+            "verdict": {
+              "enum": [
+                "drop",
+                "keep",
+                "keep_bad_test",
+                "keep_by_kind"
+              ]
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "For rules kept by kind: why the rule is kept without a test."
+        },
+        "tests": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/test"
+          },
+          "description": "Two tests of the rule in different situations. Empty for rules kept by kind. A tested rule with fewer than two tests is never dropped."
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "test_prompt",
+        "check",
+        "expected"
+      ],
+      "properties": {
+        "test_prompt": {
+          "type": "string"
+        },
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "regex",
+                "not_regex",
+                "contains",
+                "not_contains",
+                "file_exists",
+                "llm_judge"
+              ],
+              "description": "file_exists is reserved: test runs have no tools, so a file_exists check is reported as keep_bad_test."
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "min_ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "For regex on characters, e.g. share of Hangul characters."
+            },
+            "judge_question": {
+              "type": "string",
+              "description": "For llm_judge: a yes/no question about the output."
+            }
+          }
+        },
+        "expected": {
+          "type": "string",
+          "description": "What a pass looks like, in plain words."
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a_pass": {
+              "type": "integer",
+              "description": "Passes out of repeats with the OLD CLAUDE.md on the new model."
+            },
+            "b_pass": {
+              "type": "integer",
+              "description": "Passes out of repeats with an EMPTY CLAUDE.md on the new model."
+            },
+            "verdict": {
+              "enum": [
+                "drop",
+                "keep",
+                "keep_bad_test"
+              ]
+            },
+            "evidence": {
+              "type": "string",
+              "description": "Where the raw outputs of this rule are kept: the runs folder of the archive, one text file per run and repeat."
+            }
+          }
+        }
+      }
+    }
+  }
+}

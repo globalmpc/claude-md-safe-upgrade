@@ -1,0 +1,80 @@
+Safe Upgrade CLAUDE.md
+  file   ~/.claude/CLAUDE.md  186 lines, 9505 bytes
+  model  claude-opus-5-6
+  mode   live run, dry: the file is not written
+
+1. UNIT TESTS
+  $ node --test test/*.test.js
+    33 pass, 0 fail  PASS  (7.7 s)
+
+2. LIVE RUN  archive, extract, run A and B, judge, apply
+  $ safe-upgrade-archive save ~/.claude/CLAUDE.md --model claude-opus-5-6
+    archived as 2026-12-29-claude-opus-5-6
+  $ safe-upgrade-verify extract 2026-12-29-claude-opus-5-6
+    56 rules in CLAUDE.md (12 behavior, 2 format, 1 language, 12 path_or_fact, 11 safety, 18 not_testable). 32 other lines are not rules; 0 tests cannot run as written.
+    (56.9 s)
+  $ safe-upgrade-verify run 2026-12-29-claude-opus-5-6
+    180 model calls for 15 tested rules, 0 failed. Isolation probe passed.
+    answers: 180 from claude-opus-5-6
+    (97.9 s)
+  $ safe-upgrade-verify judge 2026-12-29-claude-opus-5-6
+    56 rules: 5 drop, 8 keep, 2 keep (bad test), 41 keep (by kind).
+    (14.7 s)
+  $ safe-upgrade-verify apply 2026-12-29-claude-opus-5-6   (dry run)
+    candidate file built, nothing written to the real file
+
+RESULT
+  rules found             56   
+  kept without a test     41   paths, facts, safety rules, and rules one answer cannot test
+  tested                  15   15 rules, 2 tests each, 3 repeats x 2 sides
+  drop                     5   the new model passes both tests without the rule
+  keep                     8   the new model fails at least one test without the rule
+  keep, bad test           2   a test fails even with the old file, so the rule stays
+  to remove                0   dropped by all 5 runs of this file; 5 more stay because another run kept them
+  lines that would go      0   of 186; 9505 to 9505 bytes
+
+  kind                     drop           keep  keep_bad_test   keep_by_kind
+  behavior                    4              7              1              0
+  format                      0              1              1              0
+  language                    1              0              0              0
+  path_or_fact                0              0              0             12
+  safety                      0              0              0             11
+  not_testable                0              0              0             18
+
+TIME  limit 300 s
+  extract 56.9 s + run 97.9 s + judge 14.7 s = 169.5 s  PASS
+  wall clock from archive to candidate file: 169.8 s  PASS
+
+SAFETY
+  test runs cannot see the real file   PASS
+    probe with one made-up rule: the model named only a file in the scratch folder and the rule's token
+    probe with an empty file:    the model answered "NONE"
+  real file untouched                  PASS
+    sha256 before  0186c9d8db3ff247f8364b5f9f0049be0f5da18356d95913425aead43374d1d6
+    sha256 after   0186c9d8db3ff247f8364b5f9f0049be0f5da18356d95913425aead43374d1d6
+    in the archive 0186c9d8db3ff247f8364b5f9f0049be0f5da18356d95913425aead43374d1d6
+
+MODEL
+  asked for     claude-opus-5-6
+  answered by   claude-opus-5-6               180 answers  PASS
+
+TEST QUALITY  target 90%
+  tests that pass 3 of 3 with the old file: 27 of 30 (90%)  PASS
+
+REPEATABILITY  same file, every finished run, each with freshly written tests
+  run                                  rules      drop      keep  bad test   by kind   seconds
+  2026-12-25-claude-opus-5-6              55        10        17         3        25     310.3
+  2026-12-25-claude-opus-5-6-2            55        18         6         6        25     306.2
+  2026-12-25-claude-opus-5-6-3            56        18         7         6        25     259.8
+  2026-12-25-claude-opus-5-6-4            54        12        12         6        24     267.7
+  2026-12-29-claude-opus-5-6              56         5         8         2        41     169.5
+
+  rules tested in all 5 runs      15
+  same verdict every time        2
+  verdict changed between runs   13   lines 16, 18, 26, 27, 28, 29, 32, 41, 49, 116, 117, 119, 127
+  dropped in every run           0
+  dropped in some runs only      11   lines 16, 18, 26, 27, 29, 41, 49, 116, 117, 119, 127
+  These stay in the file. Only rules dropped in every run are removed.
+
+Everything is kept in ~/.safe-upgrade-claude-md/archive/2026-12-29-claude-opus-5-6
+The lines that would go, with their text:  node bin/safe-upgrade-verify.js apply 2026-12-29-claude-opus-5-6

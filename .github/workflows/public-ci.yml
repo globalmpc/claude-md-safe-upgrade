@@ -1,0 +1,32 @@
+# CI for the public repository, globalmpc/claude-md-safe-upgrade, including pull requests from forks.
+#
+# A pull request can change this file, so only a runner that is safe for anyone's code may serve it: these jobs
+# run on GitHub-hosted runners with a read-only token and no secrets. The `if` only skips the job elsewhere; it is
+# not a security control.
+name: public-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.repository == 'globalmpc/claude-md-safe-upgrade'
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm pack --dry-run
