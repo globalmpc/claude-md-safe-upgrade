@@ -1,0 +1,50 @@
+{
+  "name": "@globalmpc/claude-md-safe-upgrade",
+  "version": "0.0.1",
+  "description": "Upgrade a CLAUDE.md to a new Claude model without losing a rule you still need: archive it, test the rules on the new model with and without the file, and remove only what every run shows it no longer needs.",
+  "keywords": [
+    "claude-code",
+    "claude-md",
+    "agents-md",
+    "model-upgrade",
+    "prompt-regression"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Global MPC",
+    "url": "https://globalmpc.tech"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/globalmpc/claude-md-safe-upgrade.git"
+  },
+  "homepage": "https://github.com/globalmpc/claude-md-safe-upgrade#readme",
+  "bugs": {
+    "url": "https://github.com/globalmpc/claude-md-safe-upgrade/issues"
+  },
+  "type": "module",
+  "bin": {
+    "claude-md-safe-upgrade": "scripts/dry-run.js",
+    "safe-upgrade-archive": "bin/safe-upgrade-archive.js",
+    "safe-upgrade-verify": "bin/safe-upgrade-verify.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "scripts",
+    "schema",
+    "skills",
+    "agents",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dry-run": "node scripts/dry-run.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
