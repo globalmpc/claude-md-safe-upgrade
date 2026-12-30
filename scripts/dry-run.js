@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 import { archivedPath, assertTargetAllowed, list as listArchives, sha256 } from '../src/archive.js';
 import { countVerdicts, testQuality } from '../src/judge.js';
 import { PROBE_NAME, isAskedModel } from '../src/run.js';
-import { archiveDir, expandHome } from '../src/store.js';
+import { UsageError, archiveDir, expandHome } from '../src/store.js';
 import { KINDS, LIST_VERSION, TESTS_PER_RULE, isKeptByKind, listPath, parseSource, readList } from '../src/verification-list.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -341,6 +341,6 @@ async function main() {
 
 main().catch((error) => {
   process.stderr.write(`\ndry-run: ${error.message}\n`);
-  if (!(error instanceof DryRunError)) process.stderr.write(`${error.stack}\n`);
+  if (!(error instanceof DryRunError || error instanceof UsageError)) process.stderr.write(`${error.stack}\n`);
   process.exitCode = 1;
 });
