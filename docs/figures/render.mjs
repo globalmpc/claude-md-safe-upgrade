@@ -56,7 +56,7 @@ const APPLICATIONS = [
   { title: "Undo in one command",
     problem: "A rule you deleted last week is hard to put back exactly as it was.",
     answer: "The file and its @imports are copied with a sha256 manifest first. Restore puts the same bytes back.",
-    evidence: "9 automated tests. Not used on a real file yet.", status: "TESTED" },
+    evidence: "Covered by automated tests. Not used on a real file yet.", status: "TESTED" },
   { title: "Keep what a model cannot know",
     problem: "No model knows your paths, names and conventions, and a missed safety rule costs too much.",
     answer: "Paths, facts and safety rules are kept without a test. So are rules that one answer cannot show.",

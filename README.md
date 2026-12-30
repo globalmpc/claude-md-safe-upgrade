@@ -11,7 +11,7 @@
 | A new model already does many things your old rules forced. Those rules cost tokens and can work against the model, but you cannot tell which ones by reading them. | Each rule that a test can check gets two different tests. The new model answers each one 3 times with your file and 3 times with an empty file. A rule can go when the model passes both without it. | Five full runs on a 186-line file with `claude-opus-5-6` took 170 to 310 s. See [Findings](#findings). |
 | One lucky answer can make a rule look unneeded. | Every run writes new tests, and a rule goes only when every run of the same file drops it. | One run dropped 5 to 18 rules. All five together dropped none. See [finding 3](#3-one-run-is-not-enough-to-delete-on). |
 | Rules that look unneeded one by one can matter together. | `check-new` runs the tests again with the shorter file, and `--write` is refused when one fails. | It caught 4 failing tests on its first real file. See [finding 7](#7-rules-can-matter-together). |
-| If you delete rules by guess, a habit you liked breaks, and you find out later in real work. | A rule the model fails without is kept. Paths, facts, safety rules and rules that one answer cannot test are kept. You read every line that would go before anything is written. | The [verdict table test](test/verify.test.js) and `npm run dry-run`. |
+| If you delete rules by guess, a habit you liked breaks, and you find out later in real work. | A rule the model fails without is kept. Paths, facts, safety rules and rules that one answer cannot test are kept. You read every line that would go before anything is written. | The [verdict table test](test/verify.test.js) and a [dry run](#run-a-dry-run). |
 | Testing on your live file would change every session you have open. | Tests run in a scratch folder that loads only its own `CLAUDE.md`. A probe proves that before every run, and the file is archived with a sha256 first. | The probe passed and the sha256 of the real file was unchanged in all five runs. [Restore tests](test/archive.test.js) cover the rollback. |
 
 <img src="docs/img/without-and-with.gif" alt="The same three rules and the same new model, without the tool and with it. Without it, two rules are deleted by guess, and a week later the reports come back in English with nothing to say which deletion caused it. With it, each rule gets two tests in each of two runs. Run 1 drops the rule about leading with the result, run 2 keeps it, so it stays. Both runs keep the Korean rule. The rule about a Keychain entry is a fact and is kept without a test." width="100%" />
@@ -58,12 +58,14 @@ The animation walks through the same steps with the example file.
 Needs Node 20 or later and a signed-in [Claude Code](https://claude.com/claude-code) CLI (`claude` on the PATH).
 
 ```sh
-npm run dry-run                              # live run on ~/.claude/CLAUDE.md, 3 to 5 minutes
-npm run dry-run -- --target path/to/CLAUDE.md
-npm run dry-run -- --replay                  # no model calls: show the newest finished run again
+npx @globalmpc/claude-md-safe-upgrade                              # live run on ~/.claude/CLAUDE.md, 3 to 5 minutes
+npx @globalmpc/claude-md-safe-upgrade --target path/to/CLAUDE.md
+npx @globalmpc/claude-md-safe-upgrade --replay                     # no model calls: show the newest finished run again
 ```
 
-One command runs the unit tests and then the whole flow, without writing your file. It prints the counts, the time against a 5 minute target, the isolation probe, the sha256 of your file before and after, which model answered, and which rules every run of the same file drops. Run it two or three times: each run writes new tests, and the list to remove gets shorter and safer. Your file is not written. Rule text is not printed unless you add `--show-rules`. A file with 56 rules, 15 of them testable, took 180 model calls for the tests, plus the calls that write and judge them. They run on your Claude Code login.
+**Is your `CLAUDE.md` a link to a file outside its folder,** for example in a dotfiles folder? The tool stops and names that file, because its contents would be sent to the model. If that is the file you mean, add `--allow-external-target`.
+
+One command runs the whole flow, without writing your file. In a clone of this repository, `npm run dry-run` does the same and runs the unit tests first. It prints the counts, the time against a 5 minute target, the isolation probe, the sha256 of your file before and after, which model answered, and which rules every run of the same file drops. Run it two or three times: each run writes new tests, and the list to remove gets shorter and safer. Your file is not written. Rule text is not printed unless you add `--show-rules`. A file with 56 rules, 15 of them testable, took 180 model calls for the tests, plus the calls that write and judge them. They run on your Claude Code login.
 
 ![Output of one real dry run on a 186-line CLAUDE.md. 33 unit tests pass. 56 rules found, 41 kept without a test, 15 tested with 180 model calls, 5 drop, 8 keep, 2 keep because of a bad test. No rule would be removed, because no rule was dropped by all five runs of this file. Extract, run and judge took 169.5 seconds. The isolation probe passed and the sha256 of the real file is the same before the run, after it and in the archive. All 180 answers came from claude-opus-5-6. 27 of 30 tests pass 3 of 3 with the old file.](docs/img/dry-run.png)
 
@@ -71,7 +73,7 @@ One command runs the unit tests and then the whole flow, without writing your fi
 
 The findings below come from one person's file. To add yours, you need about 20 minutes, Node 20 or later and a signed-in Claude Code CLI.
 
-1. **Run it.** `npm run dry-run` runs the whole flow on your own `~/.claude/CLAUDE.md` (add `-- --target path/to/CLAUDE.md` for another file). It takes 3 to 5 minutes per run on your Claude Code login. Run it two or three times. Nothing is written to your file.
+1. **Run it.** `npx @globalmpc/claude-md-safe-upgrade` runs the whole flow on your own `~/.claude/CLAUDE.md` (add `--target path/to/CLAUDE.md` for another file). It takes 3 to 5 minutes per run on your Claude Code login. Run it two or three times. Nothing is written to your file.
 2. **Read the drops.** The last line of the output names the command that lists every line that would go. Count the drops you disagree with: rules you know the new model still needs.
 3. **Report back.** Open an issue with the printed report and that count. The report holds counts, times and line numbers, and no rule text. Do not send the archive folder, because it holds your rules.
 4. **Do not write after one run.** [Finding 3](#3-one-run-is-not-enough-to-delete-on) explains why.
@@ -142,19 +144,19 @@ Judging rules one by one cannot show that. This is why `apply --write` is refuse
 - A file where rules are really removed, and whether the model then does better.
 - How often the yes/no judge agrees with a human.
 - Whether a human finds the same rules in a file as the extractor does.
-- Restore on a real file. It is covered by 9 automated tests (CRLF, bytes that are not text, a symlinked target, imports, a deleted file).
+- Restore on a real file. It is covered by automated tests (CRLF, bytes that are not text, a symlinked target, imports, a deleted file).
 
 ## Install
 
 Needs Node 20 or later and a signed-in [Claude Code](https://claude.com/claude-code) CLI (`claude` on the PATH). No other dependencies.
 
+A dry run needs no install: `npx @globalmpc/claude-md-safe-upgrade`. For the single steps under [Use](#use), install the commands:
+
 ```sh
-git clone https://github.com/globalmpc/claude-md-safe-upgrade.git && cd claude-md-safe-upgrade
-npm link          # puts safe-upgrade-archive and safe-upgrade-verify on the PATH
-npm test
+npm install -g @globalmpc/claude-md-safe-upgrade   # puts safe-upgrade-archive and safe-upgrade-verify on the PATH
 ```
 
-To use it from Claude Code with one prompt, copy `agents/safe-upgrade-claude-md.md` to `~/.claude/agents/` and the two folders in `skills/` to `~/.claude/skills/`, then say "safe upgrade my CLAUDE.md to claude-opus-5-6".
+To use it from Claude Code with one prompt, clone this repository, copy `agents/safe-upgrade-claude-md.md` to `~/.claude/agents/` and the two folders in `skills/` to `~/.claude/skills/`, then say "safe upgrade my CLAUDE.md to claude-opus-5-6".
 
 ## Use
 
@@ -234,7 +236,7 @@ A model router or a fallback can answer with a different model than the one you 
 | `scripts/dry-run.js` | The one-command dry run |
 | `schema/` | JSON schema of `verification-list.json` |
 | `agents/`, `skills/` | The Claude Code agent and its two skills |
-| `test/` | 33 automated tests, with a stand-in for the `claude` CLI |
+| `test/` | Automated tests, with a stand-in for the `claude` CLI |
 | `.github/workflows/` | Tests on every pull request, and the npm release |
 | `docs/img/` | The figures on this page |
 | `docs/figures/` | `render.mjs` draws the still figures. `dry-run-output.txt` is the output of run 5 |
